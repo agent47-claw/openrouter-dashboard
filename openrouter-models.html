@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<title>Gratis OpenRouter-modeller</title>
+<style>
+  body { font-family: sans-serif; margin: 2rem; background: #f4f4f4; color: #333; }
+  input { width: 100%; padding: 0.5rem; margin-bottom: 1rem; }
+  table { width: 100%; border-collapse: collapse; background: white; }
+  th, td { padding: 0.5rem; border: 1px solid #ddd; text-align: left; }
+  th { background: #007bff; color: white; }
+  tr:nth-child(even) { background: #f9f9f9; }
+  .badge { background: #28a745; color: white; padding: 0.2rem 0.5rem; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Gratis OpenRouter-modeller</h1>
+<input type="text" id="search" placeholder="Sök på modellnamn...">
+<table id="models">
+<thead><tr><th>Modell ID</th><th>Context</th><th>Pris (in/ut)</th></tr></thead>
+<tbody></tbody>
+</table>
+<script>
+async function fetchModels() {
+  const res = await fetch('https://openrouter.ai/api/v1/models');
+  const data = await res.json();
+  return data.data;
+}
+function render(models) {
+  const tbody = document.querySelector('#models tbody');
+  tbody.innerHTML = '';
+  models.forEach(m => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${m.id}</strong><br><small>${m.name || ''}</small></td>
+      <td>${m.context_length || '–'}</td>
+      <td><span class="badge">GRATIS</span><br>(${m.pricing?.input || 0} / ${m.pricing?.output || 0})</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+(async () => {
+  const all = await fetchModels();
+  const free = all.filter(m => m.pricing && m.pricing.input === 0 && m.pricing.output === 0);
+  render(free);
+  document.getElementById('search').addEventListener('input', e => {
+    const q = e.target.value.toLowerCase();
+    const filtered = free.filter(m => m.id.toLowerCase().includes(q));
+    render(filtered);
+  });
+})();
+</script>
+</body>
+</html>
